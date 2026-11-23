@@ -16,6 +16,7 @@
     <a class="site-name" href="./">Singing Materials</a>
     <nav aria-label="Main">
       <a href="./">Listen</a>
+      <a href="browse.html">Browse</a>
       <a href="about.html" aria-current="page">About</a>
     </nav>
   </header>
@@ -23,21 +24,25 @@
   <main class="prose">
     <h1>About</h1>
 
-    <p>The atoms in a material are never still - they are always vibrating with energy.
-      These vibrations are important because they affect a wide range of material properties, such as stability, heat transport, light absorption and electronic conductivity.</p>
+    <p>The atoms in a material are never still; they are always vibrating.
+      These vibrations are important to understand because they affect a range of material properties, including stability, heat transport, light absorption and electronic conductivity.</p>
 
     <p>Each material has its own set of vibrational frequencies, determined by the types and arrangements of atoms. 
-      Singing Materials <a href="https://en.wikipedia.org/wiki/Sonification">sonifies</a> these vibrations, transforming the vibrational data into sound, so that you can hear the unique vibrational fingerprint of each material.</p>
+      Singing Materials <a href="https://en.wikipedia.org/wiki/Sonification" target="_blank" rel="noopener">sonifies<span class="visually-hidden"> (opens in a new tab)</span></a> these vibrations, transforming the vibrational data into sound, so that you can hear the unique vibrational fingerprint of each material.</p>
 
     <h2>What you are hearing</h2>
-    <p>Materials vibrate around a trillion times a second (terahertz, THz), which is well above anything a human 
-      can hear. The algorithm underlying this site takes those frequencies and plays them 35 octaves lower, so 1&nbsp;THz
+    <p>Materials vibrate around a trillion times a second (terahertz, THz), which is well above the human hearing range. The algorithm underlying this site takes those frequencies and plays them 35 octaves lower, so 1&nbsp;THz
       sounds at about 29&nbsp;Hz, within the audible range. </p>
-    <p>A material vibrates across a range of frequencies, as specified by the <em>density of states</em> (DOS). 
-      States refers to phonons, the quantum mechanical vibrations of the crystal. The DOS is a spectrum showing how many phonons exist at each frequency.
-      This website fits the spectrum with a series of Gaussian peaks, and maps the features of each peak to audible parameters.</p>
+    <p>A material vibrates at many frequencies at once. The <em>density of states</em> (DOS) is a spectrum showing how many vibrational modes, or <a href="https://en.wikipedia.org/wiki/Phonon" target="_blank" rel="noopener">phonons<span class="visually-hidden"> (opens in a new tab)</span></a>, a crystal has at each frequency.
+      Singing Materials fits that spectrum with a series of Gaussian peaks, then maps the features of each peak to sound.</p>
 
-    <h2>The sounds</h2>
+          <h2>The materials</h2>
+<p>There are just over 1,500 materials on this site. Most are semiconductors and insulators from a <a href="https://doi.org/10.1038/sdata.2018.65" target="_blank" rel="noopener">published dataset<span class="visually-hidden"> (opens in a new tab)</span></a>. On the <a href="browse.html">Browse</a> page they are grouped by element count (from elemental to quinary),
+      chemistry (oxides, salts and minerals), structure (layered and perovskite materials) and application
+      (semiconductors, thermoelectrics and energy storage).</p>
+
+    <h2>The sounds</h2> 
+    <p>The frequency, amplitude and width of each peak in the spectrum are mapped to sound. You can choose how the peaks are played:</p>
     <ul>
       <li><strong>chord</strong>: every peak sounds together; taller peaks are louder, broader peaks have more vibrato.</li>
       <li><strong>arp</strong>: the peaks sound one after another, low to high; taller peaks are louder, sharper peaks ring longer.</li>
@@ -46,40 +51,45 @@
     </ul>
 
     <h2>Elements and temperature</h2>
-    <p>In a material made of more than one element, each element contributes tothe vibrational spectrum differently:
+    <p>Each element contributes to the vibrational spectrum of a material differently:
       typically, light atoms dominate the high frequencies and heavy atoms the low ones.</p>
     <p>With no temperature chosen you hear every vibration the crystal can have. At 300&nbsp;K (room temperature)
-      or 600&nbsp;K, each vibration is weighted by how many vibrational excitations (phonons) are actually present at that temperature
-      (the Bose–Einstein occupation). Low frequencies are easy to excite, so they become louder. </p>
+      or 600&nbsp;K, each vibration is weighted by how many vibrational excitations (phonons) are present at that temperature. 
+      Low frequency vibrations take less energy to excite, so they become louder. </p>
 
-      <h2>Key limitations of this approach</h2>
+      <h2>Limitations</h2>
 
-      <p>The peak fits are identified through an algorithm. In most cases, they keep the main features of each spectrum but they can overlook finer detail, and in some cases the algorithm may not produce accurate results.
-      The chart on the Listen page shows the full density of states with the fitted peaks over it.</p>
+      <ul>
+        <li>The density of states is calculated with Density Functional Theory, which is an approximation to the true quantum mechanical behaviour of the material.</li>
+        <li>The peak fitting algorithm can overlook finer detail in the spectrum and is not always accurate.</li>
+        <li>The temperature-dependence ignores higher-order effects such as thermal expansion or phonon-phonon interactions.</li>
+        <li>Materials were named and grouped using Claude, which can make mistakes.</li>
+      </ul>
 
-      <p>The temperature-dependence ignores higher-order effects such as thermal expansion or phonon-phonon interactions.</p>
+          <h2>More information</h2>
+    <p>For some further context on this project, see Whalley, L. et al. (2026) <em>Singing Materials: Initial experiments in applying sonification to phonon
+      spectra.</em> <a href="https://arxiv.org/abs/2603.29037" target="_blank" rel="noopener">https://arxiv.org/abs/2603.29037.<span class="visually-hidden"> (opens in a new tab)</span></a></p>
 
-      <p> The material descriptions were generated using Claude, which can make mistakes.</p>
+      
+      <p>For more information about the underlying materials data and how this was calculated, see Petretto et al. (2018) <em>High-throughput density-functional perturbation theory phonons for inorganic materials.</em> <a href="https://doi.org/10.1038/sdata.2018.65" target="_blank" rel="noopener">https://doi.org/10.1038/sdata.2018.65<span class="visually-hidden"> (opens in a new tab)</span></a>.</p>
 
-    <h2>How the site is made</h2>
-    <p>The density of states data comes from the <a href="https://next-gen.materialsproject.org/">Materials Project</a>,
-      calculated with Density Functional Theory. The peaks are fitted with
-      <a href="https://github.com/lucydot/SingingMaterials">SingingMaterials</a> and turned into
-      <a href="https://strudel.cc/">Strudel</a> code with
-      <a href="https://github.com/lucydot/MP2Strudel">MP2Strudel</a>. <a href="https://strudel.cc/">Strudel</a> plays the sound in your browser.
-      The code is shown under every sound; open it in strudel.cc to adapt it and play your own compositions.</p>
-
-      <p>This was developed during my time at the wonderful <a href="https://www.recurse.com/">Recurse Center</a>. The website is still in development and is expected to improve over time. If you spot any issues or have suggestions, please let me know on the repository <a href="https://github.com/lucydot/SingingMaterialsSite/issues">issue page</a>.</p>
+    <h2>Credits</h2>
+    <p>The density of states data comes from the <a href="https://next-gen.materialsproject.org/" target="_blank" rel="noopener">Materials Project<span class="visually-hidden"> (opens in a new tab)</span></a>. The peaks are fitted with
+      <a href="https://github.com/lucydot/SingingMaterials" target="_blank" rel="noopener">SingingMaterials<span class="visually-hidden"> (opens in a new tab)</span></a> and turned into
+      <a href="https://strudel.cc/" target="_blank" rel="noopener">Strudel<span class="visually-hidden"> (opens in a new tab)</span></a> code with
+      <a href="https://github.com/lucydot/MP2Strudel" target="_blank" rel="noopener">MP2Strudel<span class="visually-hidden"> (opens in a new tab)</span></a>. <a href="https://strudel.cc/" target="_blank" rel="noopener">Strudel<span class="visually-hidden"> (opens in a new tab)</span></a> plays the sound in your browser. This website was developed at the wonderful <a href="https://www.recurse.com/" target="_blank" rel="noopener">Recurse Center<span class="visually-hidden"> (opens in a new tab)</span></a>. 
+  
+    <h2>Contact</h2>
     
-    <h2>For more information</h2>
-    <p>Read our paper which gives some further context for this project: Whalley, L. et al. (2026). <em>Singing Materials: Initial experiments in applying sonification to phonon
-      spectra.</em> <a href="https://arxiv.org/abs/2603.29037">arXiv:2603.29037</a></p>
-  </main>
+    <p>The project lead is Dr Lucy Whalley. You can reach me via email; please find my contact details <a href="https://lucydot.github.io/about/" target="_blank" rel="noopener">here<span class="visually-hidden"> (opens in a new tab)</span></a>. 
+      If you spot any issues or have suggestions, please let me know on the repository <a href="https://github.com/lucydot/SingingMaterialsSite/issues" target="_blank" rel="noopener">issue page<span class="visually-hidden"> (opens in a new tab)</span></a>.</p>
+  
+    </main>
 
   <footer>
-    <p>Data: <a href="https://next-gen.materialsproject.org/">Materials Project</a>.
-      Peaks: <a href="https://github.com/lucydot/SingingMaterials">SingingMaterials</a>.
-      Sound: <a href="https://strudel.cc/">Strudel</a>.
+    <p>Data: <a href="https://next-gen.materialsproject.org/" target="_blank" rel="noopener">Materials Project<span class="visually-hidden"> (opens in a new tab)</span></a>.
+      Peaks: <a href="https://github.com/lucydot/SingingMaterials" target="_blank" rel="noopener">SingingMaterials<span class="visually-hidden"> (opens in a new tab)</span></a>.
+      Sound: <a href="https://strudel.cc/" target="_blank" rel="noopener">Strudel<span class="visually-hidden"> (opens in a new tab)</span></a>.
       </p>
   </footer>
 </div>
