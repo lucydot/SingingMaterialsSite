@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Browse · Singing Materials</title>
+  <meta name="description" content="Search and browse every material on Singing Materials by name, formula or Materials Project id.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=JetBrains+Mono&family=Quicksand:wght@400;500&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script src="search.js" defer></script>
+  <script src="browse.js" defer></script>
+</head>
+<body>
+<div class="page">
+  <header class="site-header">
+    <a class="site-name" href="./">Singing Materials</a>
+    <nav aria-label="Main">
+      <a href="./">Listen</a>
+      <a href="browse.html" aria-current="page">Browse</a>
+      <a href="about.html">About</a>
+    </nav>
+  </header>
+
+  <main class="browse">
+    <h1>Browse materials</h1>
+
+    <div class="browse-tools">
+      <label for="q" class="visually-hidden">Search materials</label>
+      <div class="search-box">
+        <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.5" y1="15.5" x2="21" y2="21"/></svg>
+        <input id="q" type="search" placeholder="Name, formula or mp-id" autocomplete="off" spellcheck="false">
+      </div>
+      <p id="count" class="count" aria-live="polite">Loading…</p>
+    </div>
+
+    <div id="groups" class="chips" role="group" aria-label="Group"></div>
+
+    <label class="sort-field">Sort by <select id="sort"></select></label>
+
+    <table class="materials" role="table">
+      <caption class="visually-hidden">Materials</caption>
+      <thead>
+        <tr>
+          <th scope="col" data-sort="name"><button type="button">Name</button></th>
+          <th scope="col" data-sort="formula"><button type="button">Formula</button></th>
+          <th scope="col" data-sort="mp_id"><button type="button">mp-id</button></th>
+          <th scope="col" data-sort="group"><button type="button">Group</button></th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+
+    <nav class="pager" id="pager" aria-label="Pages">
+      <span id="showing"></span>
+      <div class="pages" id="pages"></div>
+    </nav>
+
+    <noscript><p class="small">This page needs JavaScript to list the materials.</p></noscript>
+  </main>
+
+  <footer>
+    <p>Data: <a href="https://next-gen.materialsproject.org/">Materials Project</a>.
+      Peaks: <a href="https://github.com/lucydot/SingingMaterials">SingingMaterials</a>.
+      Sound: <a href="https://strudel.cc/">Strudel</a>.
+      </p>
+    <p>Whalley, L. et al. (2026). <a href="https://arxiv.org/abs/2603.29037">Singing Materials: Initial experiments in applying sonification to phonon spectra</a>.</p>
+  </footer>
+</div>
+</body>
+</html>

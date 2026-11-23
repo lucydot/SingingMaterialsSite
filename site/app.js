@@ -1,13 +1,14 @@
 // Singing Materials: pick a material, element, temperature and sound; play it with Strudel;
 // draw the DOS and fitted peaks; show the Strudel code and a strudel.cc link.
-// Data comes from scripts/build_site_data.py (site/data/).
+// Data comes from scripts/build_site_data.py (site/data/); the material search is in search.js.
 "use strict";
 
 const $ = (id) => document.getElementById(id);
 const SVG = "http://www.w3.org/2000/svg";
 
 const state = {
-  index: [],       // site/data/index.json
+  materials: [],   // site/data/index.json: {mp_id, name, formula, group} for every material
+  featured: [],    // the materials shown as "Try:" buttons
   methods: [],     // site/data/methods.json
   data: null,      // site/data/materials/<mp_id>.json for the chosen material
   mpId: null,
@@ -224,12 +225,7 @@ function update() {
   $("code").textContent = code;
   $("strudel-link").href = strudelLink(code);
   drawChart();
-  $("method-desc").replaceChildren(...state.methods.filter((m) => state.chosen.includes(m.name)).map((m) => {
-    const line = document.createElement("span");
-    line.textContent = state.chosen.length > 1 ? `${m.name}: ${m.describe}` : m.describe;
-    return line;
-  }));
-  if (!state.chosen.length) $("method-desc").textContent = "Choose at least one sound.";
+  $("method-desc").textContent = state.chosen.length ? "" : "Choose at least one sound."; // what each sounds like is on About
   const params = new URLSearchParams({ m: state.mpId, e: state.element, t: state.temp, s: state.chosen.join(",") });
   history.replaceState(null, "", `?${params}`);
   if (state.playing) play();
@@ -240,16 +236,24 @@ function fillSelect(select, values, names, chosen) {
   select.replaceChildren(...values.map((v, i) => new Option(names[i], v, false, v === chosen)));
 }
 
+const findMaterial = (mpId) => state.materials.find((x) => x.mp_id === mpId);
+
 async function selectMaterial(mpId, prefer = {}) {
-  const m = state.index.find((x) => x.mp_id === mpId);
+  const m = findMaterial(mpId);
   if (!m) return;
   state.mpId = mpId;
-  $("material").value = mpId;
-  $("description").textContent = m.description;
+  $("material").value = SMSearch.label(m);
+  for (const b of $("featured").children) b.setAttribute("aria-pressed", b.value === mpId);
   $("mp-link").href = `https://next-gen.materialsproject.org/materials/${encodeURIComponent(mpId)}`;
-  if (!loaded.has(mpId)) loaded.set(mpId, await getJSON(`data/materials/${mpId}.json`));
+  if (!loaded.has(mpId)) {
+    $("description").textContent = "";
+    loaded.set(mpId, await getJSON(`data/materials/${mpId}.json`));
+  }
   if (state.mpId !== mpId) return; // another material was chosen while this one loaded
   state.data = loaded.get(mpId);
+  // only the featured materials show a description; the rest are found by search
+  const featured = state.featured.some((f) => f.mp_id === mpId);
+  $("description").textContent = featured ? state.data.description || "" : "";
 
   // "all" (the total DOS) first, for materials with more than one element; one-element materials
   // would only repeat the same spectrum. Files built before "all" existed have no total.
@@ -265,19 +269,116 @@ async function selectMaterial(mpId, prefer = {}) {
   update();
 }
 
-function buildMaterialSelect() {
-  const select = $("material");
-  const groups = new Map();
-  for (const m of state.index) {
-    if (!groups.has(m.group)) {
-      const g = document.createElement("optgroup");
-      g.label = m.group;
-      groups.set(m.group, g);
+function buildFeatured() {
+  $("featured").replaceChildren(...state.featured.map((m) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip";
+    b.value = m.mp_id;
+    b.textContent = SMSearch.label(m);
+    b.addEventListener("click", () => selectMaterial(m.mp_id));
+    return b;
+  }));
+  if (!state.featured.length) $("featured").parentElement.hidden = true;
+}
+
+// the search box: an ARIA combobox listing the best matches as you type
+// (https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-autocomplete-list/)
+function buildSearch() {
+  const MAX = 8;
+  const input = $("material"), popup = $("material-popup"), list = $("material-list"), more = $("material-more");
+  let hits = [], active = -1;
+
+  const isOpen = () => !popup.hidden;
+  const close = () => {
+    popup.hidden = true;
+    input.setAttribute("aria-expanded", "false");
+    setActive(-1);
+  };
+  const restore = () => {
+    const m = findMaterial(state.mpId);
+    input.value = m ? SMSearch.label(m) : "";
+  };
+  const choose = (m) => {
+    close();
+    selectMaterial(m.mp_id);
+  };
+
+  function setActive(i) {
+    active = i;
+    [...list.children].forEach((li, k) => li.setAttribute("aria-selected", k === i));
+    if (i >= 0) {
+      input.setAttribute("aria-activedescendant", list.children[i].id);
+      list.children[i].scrollIntoView({ block: "nearest" });
+    } else {
+      input.removeAttribute("aria-activedescendant");
     }
-    groups.get(m.group).append(new Option(`${m.name} (${m.formula})`, m.mp_id));
   }
-  select.replaceChildren(...groups.values());
-  select.disabled = false;
+
+  function option(h, i) {
+    const li = document.createElement("li");
+    li.id = `material-option-${i}`;
+    li.setAttribute("role", "option");
+    const name = document.createElement("span");
+    name.className = "name";
+    if (h.m.name) name.append(SMSearch.markedText(h.m.name, h.field === "name" ? h.len : 0));
+    else name.append(...SMSearch.formulaNodes(h.m.formula, h.field === "formula" ? h.len : 0));
+    const formula = document.createElement("span");
+    formula.className = "formula";
+    if (h.m.name) formula.append(...SMSearch.formulaNodes(h.m.formula, h.field === "formula" ? h.len : 0));
+    const id = document.createElement("span");
+    id.className = "mp-id";
+    id.append(SMSearch.markedText(h.m.mp_id, h.field === "mp_id" ? h.len : 0));
+    li.append(name, formula, id);
+    li.addEventListener("click", () => choose(h.m));
+    return li;
+  }
+
+  function render() {
+    const q = input.value.trim();
+    if (!q) return close();
+    const all = SMSearch.search(state.materials, q);
+    hits = all.slice(0, MAX);
+    list.replaceChildren(...hits.map(option));
+    list.hidden = !hits.length;
+    const link = document.createElement("a");
+    if (!all.length) {
+      link.href = "browse.html";
+      link.textContent = "Browse all →";
+      more.replaceChildren(`No materials match “${q}”. `, link);
+    } else if (all.length > hits.length) {
+      link.href = `browse.html?${new URLSearchParams({ q })}`;
+      link.textContent = `See all ${all.length} results in Browse →`;
+      more.replaceChildren(link);
+    } else {
+      more.replaceChildren();
+    }
+    more.hidden = !more.childNodes.length;
+    popup.hidden = false;
+    input.setAttribute("aria-expanded", "true");
+    setActive(hits.length ? 0 : -1);
+  }
+
+  input.addEventListener("input", render);
+  input.addEventListener("focus", () => input.select()); // so typing replaces the current name
+  input.addEventListener("blur", () => { close(); restore(); });
+  popup.addEventListener("mousedown", (e) => e.preventDefault()); // keep focus in the box while clicking a result
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (!isOpen()) return render();
+      if (!hits.length) return;
+      const step = e.key === "ArrowDown" ? 1 : -1;
+      setActive((active + step + hits.length) % hits.length);
+    } else if (e.key === "Enter" && isOpen() && active >= 0) {
+      e.preventDefault();
+      choose(hits[active].m);
+    } else if (e.key === "Escape") {
+      if (isOpen()) close();
+      else restore();
+    }
+  });
+  input.disabled = false;
 }
 
 function buildMethods() {
@@ -301,7 +402,10 @@ function buildMethods() {
 
 async function main() {
   try {
-    [state.index, state.methods] = await Promise.all([getJSON("data/index.json"), getJSON("data/methods.json")]);
+    let index;
+    [index, state.methods] = await Promise.all([getJSON("data/index.json"), getJSON("data/methods.json")]);
+    state.materials = index.materials;
+    state.featured = index.featured.map(findMaterial).filter(Boolean);
   } catch (e) {
     console.error(e);
     $("status").textContent = "Sorry, the materials couldn't be loaded.";
@@ -309,15 +413,15 @@ async function main() {
   }
   const q = new URLSearchParams(location.search);
   if (q.has("s")) state.chosen = q.get("s").split(",").filter((s) => state.methods.some((m) => m.name === s));
-  buildMaterialSelect();
+  buildSearch();
+  buildFeatured();
   buildMethods();
 
-  $("material").addEventListener("change", (e) => selectMaterial(e.target.value));
   $("element").addEventListener("change", (e) => { state.element = e.target.value; update(); });
   $("temp").addEventListener("change", (e) => { state.temp = e.target.value; update(); });
   $("play").addEventListener("click", () => (state.playing ? stop() : play()));
 
-  const first = state.index.some((x) => x.mp_id === q.get("m")) ? q.get("m") : state.index[0].mp_id;
+  const first = findMaterial(q.get("m"))?.mp_id ?? (state.featured[0] ?? state.materials[0]).mp_id;
   await selectMaterial(first, { element: q.get("e"), temp: q.get("t") });
   updatePlayButton();
   initStrudelOnce().catch((e) => {

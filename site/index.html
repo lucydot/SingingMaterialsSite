@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="style.css">
   <!-- Strudel plays the code; pinned version (CLAUDE.md) -->
   <script src="https://unpkg.com/@strudel/web@1.3.0/dist/index.js" defer></script>
+  <script src="search.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -19,6 +20,7 @@
     <a class="site-name" href="./">Singing Materials</a>
     <nav aria-label="Main">
       <a href="./" aria-current="page">Listen</a>
+      <a href="browse.html">Browse</a>
       <a href="about.html">About</a>
     </nav>
   </header>
@@ -29,7 +31,24 @@
     <section class="choose" aria-label="Choose a sound">
       <div class="field">
         <label for="material">Material</label>
-        <select id="material" disabled><option>Loading…</option></select>
+        <div class="combo">
+          <div class="search-box">
+            <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.5" y1="15.5" x2="21" y2="21"/></svg>
+            <input id="material" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false"
+              aria-controls="material-list" aria-describedby="material-hint" autocomplete="off" spellcheck="false"
+              placeholder="Name, formula or mp-id" disabled>
+          </div>
+          <div class="combo-popup" id="material-popup" hidden>
+            <ul id="material-list" role="listbox" aria-label="Matching materials"></ul>
+            <p class="combo-more" id="material-more"></p>
+          </div>
+        </div>
+        <p id="material-hint" class="visually-hidden">Type to search; use the up and down arrows to choose, Enter to select.</p>
+        <div class="featured">
+          <span id="featured-label">Try:</span>
+          <div id="featured" class="chips" role="group" aria-labelledby="featured-label"></div>
+          <a class="browse-all" href="browse.html">Browse all →</a>
+        </div>
         <p id="description" class="description" aria-live="polite"></p>
       </div>
 
