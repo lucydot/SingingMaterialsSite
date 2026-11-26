@@ -1,0 +1,86 @@
+SINGING MATERIALS IN STRUDEL.CC (AND FLOK)
+==========================================
+
+Singing Materials uses Strudel (https://strudel.cc/workshop/getting-started/) to produce sound. 
+Strudel is primarily a live coding (https://en.wikipedia.org/wiki/Live_coding) language and so can be used for live performance.
+The Strudel REPL (https://strudel.cc/) allows you to make and perform music straight from your browser.
+It's also possible to jam as an online group using Flok (https://flok.cc/) 
+
+The Singing Materials site (https://www.singingmaterials.xyz/) comes with a short script so that you can easily 
+import and play materials data in Strudel or Flok. The helper code is at https://www.singingmaterials.xyz/flok.js, if you want to read it.
+
+INSTRUCTIONS
+-------------
+
+In a Strudel REPL (https://strudel.cc/) or Flok pane (https://flok.cc/), type these two blocks, with a blank line
+between them:
+
+    import('https://www.singingmaterials.xyz/flok.js').then(() => load(66))
+    silence
+
+    arp(mp66.total)
+
+Put the cursor in the first block and press Ctrl+Enter. Then do the same in the second block.
+Ctrl+Enter runs the block under the cursor only.
+
+The first block loads the helpers and the data for diamond. Diamond is specified through it's ID number, mp-66. The second block plays them.
+You can load the data for any other material on the Singing Materials site via it's ID number, see https://www.singingmaterials.xyz/browse.html.
+
+
+LOADING
+-------
+You can load two or more materials, and you can specify a temperature for your material(s).
+
+    load(66)                        one material
+    load(66, 3159)                  two (or more) materials
+    load(66, 3159, '300K')          at a temperature: 'athermal' (the default), '300K' or '600K'
+    load('66@300K', '66@600K')      one material at two temperatures
+
+
+After a load, these names hold the peaks:
+
+    mp66, mp3159    every set of peaks for one material: mp66.total, mp66.C, mp3159.Cd ...
+    mp66_300K       the same, when you load with @ and a temperature
+
+
+CONSOLE
+-------
+
+It is easy to lose track of which ID number corresponds to which material. 
+The console window gives you this information after importing the material data. To open the console
+on a Mac, press Cmd+Option+J (Chrome) or Cmd+Option+K (Firefox). On Windows, press F12.
+
+
+SOUNDS
+------
+
+These are the same as those defined on the website.
+
+
+    chord(p)    all the peaks together as sine tones, each with a vibrato as wide as its peak.
+    arp(p)      the peaks one after another, low to high, in one cycle. Sharp peaks ring longer.
+    pluck(p)    all the peaks struck at once on a triangle wave, then dying away
+
+p is any set of peaks. eg. mp66.total. Each returns a Strudel pattern,
+so you can add .slow(), .fast(), .room(), .lpf() and so on to it, and put it in stack().
+
+
+AN EXAMPLE
+----------
+
+    import('https://www.singingmaterials.xyz/flok.js').then(() => load(66, 3159))
+    silence
+
+    stack(arp(mp66.total), pluck(mp66.total))
+    .stack(chord(mp3159.Cd).attack(0.01).decay(0.3).sustain(0.2).release(0.5)).gain(0.3)
+    .stack(s("hh*16").gain("0.5 0.5").speed(1.5)).postgain(0.6)
+
+The first block loads diamond (mp-66) and aluminium cadmium selenide (mp-3159).
+
+The second block has three parts stacked on top of each other:
+
+  - Diamond's total DOS, played two ways at once: as an arpeggio, and as a struck chord.
+  - The cadmium peaks of aluminium cadmium selenide as a chord, with an envelope on it.
+  - A fast hi-hat: 16 per cycle, pitched up a little with speed(1.5) and made quieter with postgain(0.6)
+
+
