@@ -30,7 +30,7 @@ async function getJSON(url) {
   return r.json();
 }
 
-// ---- the code: MP2Strudel's data block + the method from sonify.js + the line that plays it ----
+// ---- the code: the SingingMaterials data block + the method from sonify.js + the line that plays it ----
 
 // "all" plays and draws the total DOS, fitted on its own (by_temp[t].total, label "total")
 const ALL = "all";
@@ -49,11 +49,11 @@ function currentCode() {
     ? plays[0]
     : `stack(\n  ${plays.join(",\n  ")},\n).postgain(${(1 / Math.sqrt(plays.length)).toFixed(2)})  // turned down, as the sounds add up`;
   const names = chosen.map((m) => m.name).join(" + ");
-  return `${current().strudel}\n\n// sound: ${names} (from MP2Strudel's sonify.js)\n${blocks.join("\n\n")}\n\n${play}\n`;
+  return `${current().strudel}\n\n// sound: ${names} (from SingingMaterials' sonify.js)\n${blocks.join("\n\n")}\n\n${play}\n`;
 }
 
 function strudelLink(code) {
-  // strudel.cc reads encodeURIComponent(base64(UTF-8 code)) from the hash, as MP2Strudel's strudel_url
+  // strudel.cc reads encodeURIComponent(base64(UTF-8 code)) from the hash, as SingingMaterials' strudel.strudel_url
   const bytes = new TextEncoder().encode(code);
   let bin = "";
   for (const b of bytes) bin += String.fromCharCode(b);

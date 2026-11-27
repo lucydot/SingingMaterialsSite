@@ -11,9 +11,9 @@ Missing DOS are downloaded in bulk, in batches, before any fitting.
 
 For each material: fetch the phonon DOS (cached in cache/), fit peaks with SingingMaterials at each
 temperature, and write site/data/materials/<mp_id>.json holding, per temperature, the Strudel code
-(MP2Strudel's block, data embedded), the peaks and the chart data, plus the material's description.
+(the SingingMaterials Strudel block, data embedded), the peaks and the chart data, plus the material's description.
 Also writes site/data/index.json (the slim list the search runs over: mp-id, name, formula, group, and
-the featured mp-ids) and site/data/methods.json (the sonification methods, taken from MP2Strudel's sonify.js).
+the featured mp-ids) and site/data/methods.json (the sonification methods, taken from SingingMaterials' sonify.js).
 
 Run from the repo root, with MP_API_KEY in a .env file (here or in a parent folder):
 
@@ -32,7 +32,6 @@ import contextlib
 import json
 import os
 import re
-import sys
 import traceback
 from pathlib import Path
 from unittest import mock
@@ -150,20 +149,20 @@ def pitch_warnings(fits, peaks):
     return out
 
 
-def strudel_code(mp2strudel, mp_id, formula, title, projection, settings, temp, peaks_path, peaks):
-    """MP2Strudel's data block for one projection at one temperature, with a header saying what it is,
+def strudel_code(strudel, mp_id, formula, title, projection, settings, temp, peaks_path, peaks):
+    """The Strudel data block for one projection at one temperature, with a header saying what it is,
     and a shortcut const per label: the page plays e.g. chord(Ca) or chord(total)."""
     def show(v):
         return ", ".join(f"{k} {x}" for k, x in v.items()) if isinstance(v, dict) else str(v)
 
-    name = mp2strudel.export_name(mp_id, formula, temp)
+    name = strudel.export_name(mp_id, formula, temp)
     header = [
-        f"// Singing Materials phonon peaks · {title} {mp_id} ({mp2strudel.temp_tag(temp)})",
+        f"// Singing Materials phonon peaks · {title} {mp_id} ({strudel.temp_tag(temp)})",
         f"// pitch: phonon frequencies transposed down {settings['octaves_down']} octaves (ratios kept)",
         f"// fit: {projection} projection, n_peaks {show(settings['n_peaks'])}, "
         f"smoothing {show(settings['smoothing_THz'])} THz, min frequency {settings['min_frequency_THz']} THz",
     ]
-    block = mp2strudel.strudel_block([{"mp_id": mp_id, "formula": formula, "files": {temp: peaks_path}}])
+    block = strudel.strudel_block([{"mp_id": mp_id, "formula": formula, "files": {temp: peaks_path}}])
     labels = [lab for lab in peaks if lab.isidentifier()]
     shortcuts = ["// shortcuts to each set of peaks"] + [f"const {lab} = {name}.{lab}" for lab in labels]
     if labels:
@@ -178,7 +177,7 @@ def strudel_code(mp2strudel, mp_id, formula, title, projection, settings, temp, 
     return "\n".join(header) + "\n\n" + block + "\n\n" + "\n".join(shortcuts)
 
 
-def build_material(m, defaults, mp2strudel, png):
+def build_material(m, defaults, strudel, png):
     """fit one material at each temperature; return its index entry."""
     from singingmaterials import frequency_mapping, mp_interface, peak_fitting
 
@@ -186,13 +185,12 @@ def build_material(m, defaults, mp2strudel, png):
     temps = [None if t == "athermal" else t for t in s["temps"]]
     pitch_map = (1.0, frequency_mapping.phonon_to_audible_octaves(1e12, s["octaves_down"]))
 
-    with contextlib.chdir(CACHE):  # SingingMaterials caches <mp_id>_dos.json in the working directory
-        dos_dict = mp_interface.get_dos_raw_mp(m["id"])  # fetched by fetch_missing, so read from the cache
+    dos_dict = mp_interface.get_dos_raw_mp(m["id"])  # fetched by fetch_missing, so read from the cache
     formula = dos_dict["metadata"].get("formula") or m["formula"]
     if formula != m["formula"]:
         print(f"  warning: {m['id']} is {formula} on the Materials Project, not {m['formula']}")
     title = f"{m['name']}, {formula}" if m.get("name") else formula
-    labels = list(peak_fitting._projections(dos_dict, s["projection"]))
+    labels = list(peak_fitting.projections(dos_dict, s["projection"]))
 
     def settings_for(projection, labels):
         """fit settings for one projection. The total DOS ("all" on the page) uses a `total` key in a
@@ -201,7 +199,7 @@ def build_material(m, defaults, mp2strudel, png):
             v = s[key]
             if projection == "total" and isinstance(v, dict):
                 return v.get("total", defaults[key])
-            return mp2strudel.settings_for_material(v, labels)
+            return strudel.settings_for_material(v, labels)
         return {
             "n_peaks": pick("n_peaks"),
             "smoothing_THz": pick("smoothing"),
@@ -211,7 +209,7 @@ def build_material(m, defaults, mp2strudel, png):
         }
 
     def fit(projection, labels, settings, temp, warnings):
-        """fit one projection at one temperature: MP2Strudel's peaks and Strudel block, plus the chart data."""
+        """fit one projection at one temperature: the peaks and Strudel block, plus the chart data."""
         fits = peak_fitting.fit_dos_peaks(
             dos_dict=dos_dict,
             projection=projection,
@@ -220,27 +218,27 @@ def build_material(m, defaults, mp2strudel, png):
             smoothing=settings["smoothing_THz"],
             min_frequency=settings["min_frequency_THz"],
         )
-        peaks = mp2strudel.peaks_to_json(fits, settings["octaves_down"])
-        name = mp2strudel.export_name(m["id"], formula, temp)  # the const in the Strudel code
+        peaks = strudel.peaks_to_json(fits, settings["octaves_down"])
+        name = strudel.export_name(m["id"], formula, temp)  # the const in the Strudel code
         # the element and total fits share the const name (the page shows one at a time), not the file
         stem = f"{name}_{projection}"
         peaks_path = CACHE / "peaks" / f"{stem}.json"  # strudel_block reads the peaks from this file
         peaks_path.write_text(json.dumps(peaks, indent=1, ensure_ascii=False))
-        block = strudel_code(mp2strudel, m["id"], formula, title, projection, settings, temp, peaks_path, peaks)
+        block = strudel_code(strudel, m["id"], formula, title, projection, settings, temp, peaks_path, peaks)
         chart = chart_data(fits)
         for label, p in peaks.items():  # audible pitch of each peak, for the chart tooltip
             for peak, hz in zip(chart["labels"][label]["peaks"], p["freq"]):
                 peak["audible_Hz"] = hz
         warnings.extend(pitch_warnings(fits, peaks))
         if png:
-            mp2strudel.save_plot(fits, CACHE / "plots" / f"{stem}.png")
+            strudel.save_plot(fits, CACHE / "plots" / f"{stem}.png")
         return {"name": name, "strudel": block, "peaks": peaks, "chart": chart}
 
     settings = settings_for(s["projection"], labels)
     total_settings = settings_for("total", ["total"])
     by_temp, warnings = {}, {}
     for temp in temps:
-        tag, w = mp2strudel.temp_tag(temp), []
+        tag, w = strudel.temp_tag(temp), []
         by_temp[tag] = fit(s["projection"], labels, settings, temp, w)
         by_temp[tag]["total"] = fit("total", ["total"], total_settings, temp, w)  # "all" on the page
         if w:
@@ -335,11 +333,10 @@ def fetch_missing(materials):
         """cache via SingingMaterials' own conversion, handing it the DOS instead of letting it fetch."""
         if (CACHE / f"{m['id']}_dos.json").exists():
             (CACHE / f"{m['id']}_dos.json").unlink()  # from another method
-        with contextlib.chdir(CACHE), mock.patch.object(mp_interface, "dos_data_from_mp_id", lambda _: dos):
+        with mock.patch.object(mp_interface, "dos_data_from_mp_id", lambda _: dos):
             d = mp_interface.get_dos_raw_mp(m["id"])
         d["metadata"]["phonon_method"] = m["method"]
-        with contextlib.chdir(CACHE):
-            mp_interface.save_dos_json(d, Path(f"{m['id']}_dos.json"))
+        mp_interface.save_dos_json(d, CACHE / f"{m['id']}_dos.json")
 
     failed = set()
     load_dotenv(find_dotenv(usecwd=True))
@@ -384,7 +381,6 @@ def main():
     p.add_argument("--methods", nargs="+", default=["dfpt"], choices=METHOD_PREFERENCE,
                    help="add materials from phonon_materials.json that have one of these methods (default: dfpt). "
                         "materials.yml entries are always built, with whichever method they have.")
-    p.add_argument("--mp2strudel", type=Path, default=ROOT.parent / "MP2Strudel", help="MP2Strudel folder")
     p.add_argument("--png", action="store_true", help="also save fit plots to cache/plots/")
     p.add_argument("--index-only", action="store_true", help="skip fitting; only rewrite index.json")
     args = p.parse_args()
@@ -399,13 +395,16 @@ def main():
     if unknown:
         p.error(f"not in {args.materials.name} or {PHONON_LIST.name} (with --methods): {', '.join(sorted(unknown))}")
 
+    from singingmaterials import settings
+
+    settings.CACHE_DIR = CACHE  # SingingMaterials caches <mp_id>_dos.json here (default: data/)
+
     for d in (CACHE / "peaks", CACHE / "plots", OUT / "materials"):
         d.mkdir(parents=True, exist_ok=True)
 
     failed, skip = [], set()
     if not args.index_only:
-        sys.path.insert(0, str(args.mp2strudel.resolve()))
-        import mp2strudel
+        from singingmaterials import strudel_sonifier as strudel
 
         to_build = [m for m in materials if not args.mp_ids or m["id"] in args.mp_ids]
         for m in to_build:
@@ -421,7 +420,7 @@ def main():
             continue
         print(f"{m['id']} {m.get('name', m['formula'])}")
         try:
-            build_material(m, defaults, mp2strudel, args.png)
+            build_material(m, defaults, strudel, args.png)
         except Exception as e:
             print(f"  FAILED: {e}")
             if not isinstance(e, ValueError):
@@ -453,7 +452,9 @@ def main():
     (OUT / "index.json").write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False))
 
     if not args.index_only:
-        snippets = method_snippets(args.mp2strudel / "sonify.js")
+        from singingmaterials.strudel_sonifier import sonify_js_path
+
+        snippets = method_snippets(sonify_js_path())
         methods = [{"name": k, "play": play, "describe": describe, "code": snippets[k]} for k, (play, describe) in METHODS.items()]
         (OUT / "methods.json").write_text(json.dumps(methods, indent=1, ensure_ascii=False))
 

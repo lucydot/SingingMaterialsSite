@@ -3,7 +3,7 @@
 *The sound of atomic-scale vibrations.*
 
 A static website for hearing the phonon spectra of materials. Peaks are fitted with [SingingMaterials](https://github.com/lucydot/SingingMaterials),
-and turned into [Strudel](https://strudel.cc/) code with [MP2Strudel](https://github.com/lucydot/MP2Strudel).
+and turned into [Strudel](https://strudel.cc/) code, also with SingingMaterials.
 The data is from the [Materials Project](https://next-gen.materialsproject.org).
 
 This website was created during my time at the wonderful [Recurse Center](https://www.recurse.com/). The website is still in development and is expected to improve over time. If you spot any issues or have suggestions, please let me know on the repository <a href="https://github.com/lucydot/SingingMaterialsSite/issues">issue page</a>.</p>

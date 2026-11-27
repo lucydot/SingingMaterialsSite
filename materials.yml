@@ -3,7 +3,7 @@
 # Each entry: id (Materials Project), name, formula, sg (expected space group, MP's notation; a list if
 # either is fine), group (or a list of groups, e.g. [Minerals, Perovskites]: it is listed under each on
 # the Browse page), description (one line, shown on the Listen page for featured materials). Optional n_peaks /
-# smoothing (THz) override the defaults below: one value, or per element as in MP2Strudel. In a
+# smoothing (THz) override the defaults below: one value, or per element as in phonon-strudel. In a
 # per-element dict, a `total` key sets the fit for "all" (the total DOS) on the page, e.g. {Ca: 6, total: 8}.
 #
 # Many IDs were written from memory. `python scripts/check_materials.py` checks every ID has phonon data
@@ -15,7 +15,7 @@ defaults:
   n_peaks: 9
   smoothing: 0.3        # THz
   min_frequency: 0.0    # THz
-  octaves_down: 35      # MP2Strudel default: 1 THz sounds at ~29 Hz
+  octaves_down: 35      # SingingMaterials default: 1 THz sounds at ~29 Hz
 
 # Shown as "Try:" buttons under the search box on the Listen page, in this order. The first is the
 # material the page opens on. Only these show their description on the Listen page.
