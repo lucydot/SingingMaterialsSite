@@ -8,8 +8,9 @@ const gain = (p, i) => 0.6 * p.D[i] / Math.sqrt(p.freq.length);
 const ringTime = (p, i) => Math.min(2, Math.max(0.05, 0.04 * p.freq[i] / p.width[i]));
 const wobble = (p, i) => 12 * Math.log2(1 + p.width[i] / (2 * p.freq[i]));
 
+// the attack and release removes clicking between cycles.
 globalThis.chord = (p) => stack(...p.freq.map((f, i) =>
-  freq(f).s("sine").gain(gain(p, i)).vib(4).vibmod(wobble(p, i))));
+  freq(f).s("sine").gain(gain(p, i)).vib(4).vibmod(wobble(p, i)).attack(0.3).release(0.3)));
 
 globalThis.arp = (p) => seq(...p.freq.map((f, i) =>
   freq(f).s("sine").gain(p.D[i]).decay(ringTime(p, i)).sustain(0)));

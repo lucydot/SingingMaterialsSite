@@ -3,7 +3,7 @@
   "name": "chord",
   "play": "chord({x}).slow(2)",
   "describe": "every peak sounds together; taller peaks are louder, broader peaks have more vibrato.",
-  "code": "// Width as a pitch wobble: vibrato depth in semitones covering half the peak width.\nconst wobble = (p, i) => 12 * Math.log2(1 + p.width[i] / (2 * p.freq[i]))\n\n// chord - all peaks sounding together as sine tones.\nfunction chord(p) {\n  const notes = []\n  for (let i = 0; i < p.freq.length; i++) {\n    const note = freq(p.freq[i])\n      .s(\"sine\")\n      .gain(0.6 * p.D[i] / Math.sqrt(p.freq.length))\n      .vib(4)\n      .vibmod(wobble(p, i))\n    notes.push(note)\n  }\n  return stack(...notes)\n}"
+  "code": "// Width as a pitch wobble: vibrato depth in semitones covering half the peak width.\nconst wobble = (p, i) => 12 * Math.log2(1 + p.width[i] / (2 * p.freq[i]))\n\n// chord - all peaks sounding together as sine tones.\n// the attack and release removes clicking between cycles.\nfunction chord(p) {\n  const notes = []\n  for (let i = 0; i < p.freq.length; i++) {\n    const note = freq(p.freq[i])\n      .s(\"sine\")\n      .gain(0.6 * p.D[i] / Math.sqrt(p.freq.length))\n      .vib(4)\n      .vibmod(wobble(p, i))\n      .attack(0.3)\n      .release(0.3)\n    notes.push(note)\n  }\n  return stack(...notes)\n}"
  },
  {
   "name": "arp",
@@ -21,6 +21,6 @@
   "name": "spectrum",
   "play": "spectrum({x}).slow(2)",
   "describe": "each peak as a band of noise; taller peaks are louder, broader peaks have a wider bandwidth.",
-  "code": "// Sharpness of a peak: Q = freq / width.\nconst sharpness = (p, i) => p.freq[i] / p.width[i]\n\n// spectrum - each peak is a band of filtered noise centred on freq with bandwidth = width.\nfunction spectrum(p) {\n  const notes = []\n  for (let i = 0; i < p.freq.length; i++) {\n    const note = s(\"pink\")\n      .bpf(p.freq[i])\n      .bpq(sharpness(p, i))\n      .gain(p.D[i])\n    notes.push(note)\n  }\n  return stack(...notes)\n}"
+  "code": "// Sharpness of a peak: Q = freq / width.\nconst sharpness = (p, i) => p.freq[i] / p.width[i]\n\n// spectrum - each peak is a band of filtered noise centred on freq with bandwidth = width.\n// the attack and release removes clicking between cycles.\nfunction spectrum(p) {\n  const notes = []\n  for (let i = 0; i < p.freq.length; i++) {\n    const note = s(\"pink\")\n      .bpf(p.freq[i])\n      .bpq(sharpness(p, i))\n      .gain(p.D[i])\n      .attack(0.3)\n      .release(0.3)\n    notes.push(note)\n  }\n  return stack(...notes)\n}"
  }
 ]
